@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { parseLogFile } from "@/lib/parser";
-import { getDb } from "@/lib/db";
+import { parseLogFile, clearForReprocess } from "@/lib/parser";
 import { ingestProgress, tryAcquireIngest, releaseIngest } from "@/lib/progress";
 import { checkAdmin } from "@/lib/auth";
 import fs from "fs";
@@ -20,10 +19,10 @@ async function runIngest(reprocess = false) {
   ingestProgress.message = reprocess ? "Reprocessing from start..." : "Starting...";
 
   try {
-    // Reset parse position to re-read the full file with current extraction logic
+    // Clear log-derived rollups and rewind the cursor so the full re-read rebuilds
+    // totals with current extraction logic instead of double-counting them.
     if (reprocess) {
-      const db = getDb();
-      db.prepare("UPDATE parse_state SET last_position = 0 WHERE id = 1").run();
+      clearForReprocess();
     }
 
     try {
