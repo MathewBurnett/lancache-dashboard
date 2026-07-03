@@ -6,6 +6,9 @@ on:
       - main
     tags:
       - "v*"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 env:
@@ -33,6 +36,8 @@ jobs:
 
   build-and-push:
     needs: test
+    # Pull requests only validate via the test job; don't build or publish images.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
